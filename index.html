@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Grammeowster's Cuisine - POS SYSTEM" />
+    <title>POINT OF SALES SYSTEM</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Page Title -->
+      <h1>POINT OF SALES SYSTEM</h1>
+
+      <hr class="divider" />
+
+      <!-- Welcome Header -->
+      <h2>Welcome to Grammeowster's Cuisine!</h2>
+      <h3>Here's the Menu</h3>
+
+      <!-- Menu List -->
+      <ul class="menu-list" id="menuList">
+        <li>Hunter's Platter - <span class="price">300.00 PHP</span></li>
+        <li>Scallop Chips - <span class="price">150.00 PHP</span></li>
+        <li>Ratha Soda - <span class="price">250.00 PHP</span></li>
+        <li>Master Alemonade - <span class="price">200.00 PHP</span></li>
+      </ul>
+
+      <hr class="divider" />
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button class="btn-add" id="btnAddOrder" type="button">
+          Add A Order
+        </button>
+      </div>
+
+      <!-- Orders Section (Choice + Quantity blocks appear here) -->
+      <p class="section-title">Your Orders</p>
+      <div class="orders-area" id="ordersArea">
+        <!-- Default first order block -->
+        <div class="order-block">
+          <label>Choice</label>
+          <select>
+            <option value="hunters_platter">Hunter's Platter</option>
+            <option value="scallop_chips">Scallop Chips</option>
+            <option value="ratha_soda">Ratha Soda</option>
+            <option value="master_alemonade">Master Alemonade</option>
+          </select>
+          <label>Quantity</label>
+          <input type="number" value="1" min="1" />
+        </div>
+      </div>
+
+      <button class="btn-finalize" id="btnFinalize" type="button">
+        Finalize Order
+      </button>
+
+      <hr class="divider" />
+
+      <!-- Total Price Display (improvement: shown above Cash) -->
+      <div class="total-display" id="totalDisplay">Total: 0.00 PHP</div>
+
+      <!-- Cash & Pay Section -->
+      <div class="payment-section">
+        <label for="cashInput">Cash</label>
+        <input type="number" id="cashInput" placeholder="Enter cash" min="0" />
+        <button class="btn-pay" id="btnPay" type="button">Pay!</button>
+      </div>
+    </div>
+
+    <script>
+      // ---- Menu object (key-value pairs for prices) ----
+      var menu = {
+        hunters_platter: 300.0,
+        scallop_chips: 150.0,
+        ratha_soda: 250.0,
+        master_alemonade: 200.0,
+      };
+
+      // Counter to track how many extra order blocks have been added
+      var extraOrderCount = 0;
+
+      // ---- DOM references ----
+      var btnAddOrder = document.getElementById("btnAddOrder");
+      var btnFinalize = document.getElementById("btnFinalize");
+      var btnPay = document.getElementById("btnPay");
+      var ordersArea = document.getElementById("ordersArea");
+      var totalDisplay = document.getElementById("totalDisplay");
+      var cashInput = document.getElementById("cashInput");
+
+      // ---- Helper: create a new order block element ----
+      function createOrderBlock(labelText) {
+        var block = document.createElement("div");
+        block.className = "order-block";
+
+        // Choice label
+        var choiceLabel = document.createElement("label");
+        choiceLabel.textContent = labelText;
+        block.appendChild(choiceLabel);
+
+        // Select dropdown
+        var select = document.createElement("select");
+        var items = [
+          { value: "hunters_platter", text: "Hunter's Platter" },
+          { value: "scallop_chips", text: "Scallop Chips" },
+          { value: "ratha_soda", text: "Ratha Soda" },
+          { value: "master_alemonade", text: "Master Alemonade" },
+        ];
+        for (var i = 0; i < items.length; i++) {
+          var option = document.createElement("option");
+          option.value = items[i].value;
+          option.textContent = items[i].text;
+          select.appendChild(option);
+        }
+        block.appendChild(select);
+
+        // Quantity label
+        var qtyLabel = document.createElement("label");
+        qtyLabel.textContent = "Quantity";
+        block.appendChild(qtyLabel);
+
+        // Quantity input
+        var qtyInput = document.createElement("input");
+        qtyInput.type = "number";
+        qtyInput.value = "1";
+        qtyInput.min = "1";
+        block.appendChild(qtyInput);
+
+        return block;
+      }
+
+      // ---- Helper: calculate total of all orders ----
+      function calculateTotal() {
+        var total = 0;
+        var blocks = ordersArea.getElementsByClassName("order-block");
+        for (var i = 0; i < blocks.length; i++) {
+          var select = blocks[i].getElementsByTagName("select")[0];
+          var qtyInput = blocks[i].getElementsByTagName("input")[0];
+          var itemKey = select.value;
+          var qty = parseInt(qtyInput.value) || 0;
+          if (qty < 1) {
+            qty = 1;
+          }
+          total = total + menu[itemKey] * qty;
+        }
+        return total;
+      }
+
+      // ---- Helper: update the total display ----
+      function updateTotal() {
+        var total = calculateTotal();
+        totalDisplay.textContent = "Total: " + total.toFixed(2) + " PHP";
+      }
+
+      // ---- Event: Add A Order button ----
+      btnAddOrder.addEventListener("click", function () {
+        extraOrderCount = extraOrderCount + 1;
+        var labelText = "Extra Choice " + extraOrderCount;
+        var newBlock = createOrderBlock(labelText);
+        ordersArea.appendChild(newBlock);
+
+        // Attach change/input listeners to the new block for live total
+        var newSelect = newBlock.getElementsByTagName("select")[0];
+        var newQty = newBlock.getElementsByTagName("input")[0];
+        newSelect.addEventListener("change", updateTotal);
+        newQty.addEventListener("input", updateTotal);
+
+        updateTotal();
+      });
+
+      // ---- Event: Finalize Order button ----
+      btnFinalize.addEventListener("click", function () {
+        updateTotal();
+        alert("Order Finalized!");
+      });
+
+      // ---- Event: Pay button ----
+      btnPay.addEventListener("click", function () {
+        var total = calculateTotal();
+        var cash = parseFloat(cashInput.value) || 0;
+
+        if (cash <= 0) {
+          alert("Please enter a valid cash amount.");
+          return;
+        }
+        if (cash < total) {
+          alert(
+            "Insufficient cash! Your total is " + total.toFixed(2) + " PHP.",
+          );
+          return;
+        }
+
+        var change = cash - total;
+        alert(
+          "Thank you for your order! Your Total Change: " +
+            change.toFixed(2) +
+            " PHP",
+        );
+
+        // ---- Reset the order system after payment ----
+        // Remove all extra order blocks, keep only the first one
+        var blocks = ordersArea.getElementsByClassName("order-block");
+        while (blocks.length > 1) {
+          ordersArea.removeChild(blocks[blocks.length - 1]);
+        }
+
+        // Reset the first order block to defaults
+        var firstBlock = blocks[0];
+        firstBlock.getElementsByTagName("select")[0].selectedIndex = 0;
+        firstBlock.getElementsByTagName("input")[0].value = "1";
+
+        // Clear cash input and reset counter
+        cashInput.value = "";
+        extraOrderCount = 0;
+
+        // Update total display
+        updateTotal();
+      });
+
+      // ---- Attach listeners to the default (first) order block ----
+      (function () {
+        var firstBlock = ordersArea.getElementsByClassName("order-block")[0];
+        var firstSelect = firstBlock.getElementsByTagName("select")[0];
+        var firstQty = firstBlock.getElementsByTagName("input")[0];
+        firstSelect.addEventListener("change", updateTotal);
+        firstQty.addEventListener("input", updateTotal);
+        updateTotal();
+      })();
+    </script>
+  </body>
+</html>
